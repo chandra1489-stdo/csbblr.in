@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chandra Shekar Behara — Interactive Portfolio OS</title>
+    <meta name="description" content="Interactive spatial portfolio of Chandra Shekar Behara — Full-Stack Web Developer & BCA Undergraduate (CGPA 8.79/10) in Bengaluru, India.">
+    <meta name="author" content="Chandra Shekar Behara">
+    <link rel="canonical" href="https://csbblr.in/">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts: Space Grotesk, Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'sans-serif'],
+                        display: ['Space Grotesk', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Spatial Glassmorphism */
+        .spatial-glass {
+            background: rgba(16, 18, 26, 0.72);
+            backdrop-filter: blur(28px) saturate(160%);
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+        html:not(.dark) .spatial-glass {
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        /* Window Transition */
+        .app-panel {
+            animation: panelIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px) scale(0.975);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* 3D Tilt Portrait */
+        .portrait-3d-wrap {
+            perspective: 1200px;
+        }
+        .portrait-3d-card {
+            transform-style: preserve-3d;
+            transition: transform 0.12s ease-out;
+            will-change: transform;
+        }
+
+        /* Dock Magnification Hover */
+        .dock-item {
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+        }
+        @media (min-width: 768px) {
+            .dock-item:hover {
+                transform: translateY(-8px) scale(1.14);
+            }
+        }
+
+        /* Custom Scrollbar inside Window */
+        .window-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .window-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .window-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 9999px;
+        }
+
+        :focus-visible {
+            outline: 2px solid #38bdf8;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body class="bg-[#05060a] text-white dark:bg-[#05060a] dark:text-white light:bg-[#eef2f6] light:text-zinc-900 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden selection:bg-sky-500 selection:text-white">
+
+    <!-- Interactive Full-Screen Three.js 3D Spatial Wallpaper -->
+    <div id="spatial-bg" class="fixed inset-0 z-0"></div>
+    <div class="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.14),transparent_55%),radial-gradient(circle_at_bottom_right,rgba(99,102,241,0.14),transparent_55%)]"></div>
+
+    <!-- Hidden File Input for Portrait -->
+    <input type="file" id="photo-file-input" accept="image/*" class="hidden">
+
+    <!-- Toast Container -->
+    <div id="toast-area" class="fixed top-14 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Quick Spotlight Search / Command Modal (Ctrl+K / Cmd+K) -->
+    <div id="cmd-modal" class="fixed inset-0 z-50 hidden items-start justify-center pt-24 px-4 bg-black/65 backdrop-blur-md">
+        <div class="spatial-glass rounded-3xl max-w-lg w-full p-4 shadow-2xl">
+            <div class="flex items-center gap-3 px-3 pb-3 border-b border-black/10 dark:border-white/10">
+                <i class="fas fa-search text-sky-400 text-sm"></i>
+                <input type="text" id="cmd-input" placeholder="Jump to Projects, 3D View, Leadership, Skills, Contact..." class="w-full bg-transparent text-sm focus:outline-none text-zinc-900 dark:text-white placeholder-zinc-400">
+                <button id="cmd-close" class="text-xs px-2 py-1 rounded-lg bg-black/5 dark:bg-white/10 text-zinc-400 hover:text-white">ESC</button>
+            </div>
+            <div id="cmd-results" class="pt-2 space-y-1 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- TOP SPATIAL MENU BAR -->
+    <header class="relative z-30 h-10 px-4 sm:px-6 flex items-center justify-between text-xs font-medium bg-white/75 dark:bg-black/55 backdrop-blur-xl border-b border-black/5 dark:border-white/10 text-zinc-800 dark:text-zinc-200">
+        <div class="flex items-center gap-4">
+            <button onclick="switchTab('profile')" class="flex items-center gap-2 font-display font-bold tracking-tight hover:text-sky-400 transition">
+                <span class="w-5 h-5 rounded-md bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center text-[10px]">CS</span>
+                <span>CSB.os</span>
+            </button>
+            <span class="hidden sm:inline text-zinc-400">|</span>
+            <span id="active-app-label" class="hidden sm:inline font-semibold text-sky-600 dark:text-sky-400">Profile & Identity</span>
+        </div>
+
+        <!-- Center Quick Spotlight Search Trigger -->
+        <button id="open-cmd-btn" class="px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-300 transition">
+            <i class="fas fa-search text-[10px] text-sky-400"></i>
+            <span>Quick Jump</span>
+            <kbd class="hidden sm:inline px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 font-mono text-[10px]">⌘K</kbd>
+        </button>
+
+        <!-- Right System Controls -->
+        <div class="flex items-center gap-3">
+            <a href="https://github.com/chandra1489-stdo" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="hover:text-sky-400 transition">
+                <i class="fab fa-github"></i>
+            </a>
+            <a href="https://www.linkedin.com/in/chandra-shekar-behara-79b774376" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="hover:text-sky-400 transition">
+                <i class="fab fa-linkedin"></i>
+            </a>
+            <button id="theme-btn" aria-label="Switch Theme" class="w-6 h-6 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[11px] hover:text-sky-400 transition">
+                <i id="theme-ico" class="fas fa-sun"></i>
+            </button>
+            <span id="live-clock" class="hidden md:inline font-mono text-[11px] text-zinc-400"></span>
+        </div>
+    </header>
+
+    <!-- MAIN SPATIAL WORKSPACE STAGE -->
+    <main class="relative z-20 flex-1 flex items-center justify-center px-3 sm:px-6 py-4 sm:py-6">
+        <div class="spatial-glass w-full max-w-5xl rounded-[2rem] overflow-hidden flex flex-col text-zinc-900 dark:text-white transition-all duration-300" style="min-height: min(74vh, 650px);">
+            
+            <!-- Window Titlebar -->
+            <div class="px-5 py-3.5 border-b border-black/5 dark:border-white/10 flex items-center justify-between bg-black/[0.02] dark:bg-white/[0.02]">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500/85"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500/85"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500/85"></span>
+                    <span id="window-path" class="ml-3 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">~/chandra-shekar-behara/profile</span>
+                </div>
+
+                <!-- Top Tab Pills for Instant One-Tap Switching -->
+                <div class="flex items-center gap-1.5 overflow-x-auto max-w-[60vw] sm:max-w-none">
+                    <button onclick="switchTab('profile')" data-tab="profile" class="top-tab px-3 py-1 rounded-full text-xs font-semibold bg-sky-500 text-white transition">Profile</button>
+                    <button onclick="switchTab('projects')" data-tab="projects" class="top-tab px-3 py-1 rounded-full text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">Projects</button>
+                    <button onclick="switchTab('lab3d')" data-tab="lab3d" class="top-tab px-3 py-1 rounded-full text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">3D Model</button>
+                    <button onclick="switchTab('academics')" data-tab="academics" class="top-tab px-3 py-1 rounded-full text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">Education & Skills</button>
+                    <button onclick="switchTab('leadership')" data-tab="leadership" class="top-tab px-3 py-1 rounded-full text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">Leadership</button>
+                    <button onclick="switchTab('contact')" data-tab="contact" class="top-tab px-3 py-1 rounded-full text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition">Contact</button>
+                </div>
+            </div>
+
+            <!-- Dynamic Workspace Viewport -->
+            <div class="p-6 sm:p-10 flex-1 overflow-y-auto window-scroll">
+
+                <!-- 1. PROFILE VIEW -->
+                <section id="view-profile" class="app-panel grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- 3D Interactive Portrait Card (5 Cols) -->
+                    <div class="lg:col-span-5 portrait-3d-wrap">
+                        <div id="card-3d" class="portrait-3d-card rounded-[1.75rem] p-5 bg-gradient-to-b from-white/90 to-slate-100/90 dark:from-white/[0.06] dark:to-white/[0.02] border border-black/10 dark:border-white/10 shadow-xl cursor-grab active:cursor-grabbing select-none">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                                    <i class="fas fa-cube mr-1"></i> Drag 3D Card
+                                </span>
+                                <button id="btn-set-photo" type="button" class="px-2.5 py-1 rounded-full bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-400 text-[11px] font-semibold transition">
+                                    <i class="fas fa-camera mr-1"></i> Set Photo
+                                </button>
+                            </div>
+
+                            <div class="relative aspect-[4/4.3] rounded-2xl overflow-hidden bg-slate-200 dark:bg-zinc-900 border border-black/5 dark:border-white/10">
+                                <img id="user-portrait" src="chandra-portrait.png" alt="Chandra Shekar Behara" class="hidden w-full h-full object-cover object-top">
+                                <div id="user-portrait-svg" class="absolute inset-0 flex items-end justify-center bg-gradient-to-b from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-950">
+                                    <svg viewBox="0 0 240 260" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M25 260 C25 195, 78 180, 120 180 C162 180, 215 195, 215 260 Z" fill="#18181b"/>
+                                        <polygon points="98,180 120,220 142,180" fill="#ffffff"/>
+                                        <polygon points="114,190 126,190 129,245 120,255 111,245" fill="#0284c7"/>
+                                        <rect x="104" y="148" width="32" height="36" rx="12" fill="#b87a56"/>
+                                        <ellipse cx="120" cy="108" rx="44" ry="52" fill="#c68663"/>
+                                        <path d="M76 98 C74 52, 166 52, 164 98 C161 72, 140 64, 120 64 C100 64, 79 72, 76 98 Z" fill="#18181b"/>
+                                        <path d="M78 80 C83 45, 157 45, 162 80 C149 62, 91 62, 78 80 Z" fill="#09090b"/>
+                                        <rect x="92" y="94" width="18" height="4" rx="2" fill="#18181b"/>
+                                        <rect x="130" y="94" width="18" height="4" rx="2" fill="#18181b"/>
+                                        <circle cx="101" cy="106" r="4" fill="#18181b"/>
+                                        <circle cx="139" cy="106" r="4" fill="#18181b"/>
+                                        <path d="M106 130 Q120 139 134 130" stroke="#5c3324" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 flex items-center justify-between text-xs">
+                                <span class="font-semibold text-zinc-600 dark:text-zinc-300">Bengaluru, India</span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">CGPA 8.79 / 10</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Profile Details (7 Cols) -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-xs font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                            Full-Stack Web Development & BCA Student
+                        </div>
+
+                        <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight">
+                            Chandra Shekar Behara
+                        </h1>
+
+                        <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                            Bachelor of Computer Applications (BCA) student at <strong>United International Business School</strong> (CGPA 8.79/10.0) with hands-on experience building full-stack web applications using <strong>Next.js, TypeScript, and MySQL</strong>, alongside <strong>Python and R programming</strong>.
+                        </p>
+
+                        <!-- Interactive Quick Metric Tiles -->
+                        <div class="grid grid-cols-3 gap-3 pt-1">
+                            <button onclick="switchTab('projects')" class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-500/10 border border-black/5 dark:border-white/10 text-left transition group">
+                                <span class="font-display text-2xl font-bold group-hover:text-sky-400 transition">2</span>
+                                <span class="block text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Featured Projects →</span>
+                            </button>
+                            <button onclick="switchTab('leadership')" class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-500/10 border border-black/5 dark:border-white/10 text-left transition group">
+                                <span class="font-display text-2xl font-bold group-hover:text-sky-400 transition">80+</span>
+                                <span class="block text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Events Coordinated →</span>
+                            </button>
+                            <button onclick="switchTab('academics')" class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-500/10 border border-black/5 dark:border-white/10 text-left transition group">
+                                <span class="font-display text-2xl font-bold group-hover:text-sky-400 transition">3</span>
+                                <span class="block text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Certifications →</span>
+                            </button>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="pt-2 flex flex-wrap gap-3">
+                            <button onclick="switchTab('projects')" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-semibold shadow-lg shadow-sky-500/25 hover:opacity-95 transition">
+                                Explore Projects
+                            </button>
+                            <button onclick="switchTab('lab3d')" class="px-5 py-2.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-xs font-semibold transition flex items-center gap-2">
+                                <i class="fas fa-cube text-sky-400"></i> Open 3D Interactive View
+                            </button>
+                            <button onclick="copyVal('chandrashekar1489@outlook.in', 'Email')" class="px-4 py-2.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 text-xs font-semibold transition">
+                                <i class="far fa-copy text-sky-400 mr-1.5"></i> Copy Email
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. PROJECTS VIEW -->
+                <section id="view-projects" class="app-panel hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-display text-2xl sm:text-3xl font-bold">Technical Projects</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Click any project card to inspect system modules & architecture</p>
+                        </div>
+                        <a href="https://github.com/chandra1489-stdo" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-black/5 dark:bg-white/10 hover:bg-sky-500/20 text-xs font-semibold transition flex items-center gap-2">
+                            <i class="fab fa-github"></i> github.com/chandra1489-stdo
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- E-Commerce Card -->
+                        <div class="rounded-3xl border border-black/10 dark:border-white/10 bg-white/50 dark:bg-white/[0.03] overflow-hidden flex flex-col justify-between">
+                            <div>
+                                <div class="p-6 bg-gradient-to-r from-sky-600 to-indigo-700 text-white">
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="px-3 py-0.5 rounded-full bg-black/25 text-[11px] font-semibold">Oct 2026 • Render</span>
+                                        <i class="fas fa-shopping-bag"></i>
+                                    </div>
+                                    <h3 class="font-display text-xl font-bold">Full-Stack E-Commerce Web Application</h3>
+                                </div>
+                                <div class="p-6 space-y-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
+                                    <p>Independently built and deployed on Render using <strong>Next.js, TypeScript, and MySQL</strong>.</p>
+                                    <ul class="space-y-2 text-xs">
+                                        <li class="flex items-start gap-2">
+                                            <i class="fas fa-check text-sky-400 mt-0.5"></i>
+                                            <span>Engineered <strong>3 core modules</strong>: user authentication, shopping cart state management, and admin inventory operations.</span>
+                                        </li>
+                                        <li class="flex items-start gap-2">
+                                            <i class="fas fa-check text-sky-400 mt-0.5"></i>
+                                            <span>Built a <strong>10-product catalog</strong> and integrated <strong>Razorpay test mode</strong> to validate end-to-end payment transactions.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="px-6 pb-6 pt-3 border-t border-black/5 dark:border-white/10 flex flex-wrap gap-1.5">
+                                <span class="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[11px] font-semibold">Next.js</span>
+                                <span class="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[11px] font-semibold">TypeScript</span>
+                                <span class="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[11px] font-semibold">MySQL</span>
+                                <span class="px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[11px] font-semibold">Razorpay API</span>
+                            </div>
+                        </div>
+
+                        <!-- R Dashboard Card -->
+                        <div class="rounded-3xl border border-black/10 dark:border-white/10 bg-white/50 dark:bg-white/[0.03] overflow-hidden flex flex-col justify-between">
+                            <div>
+                                <div class="p-6 bg-gradient-to-r from-emerald-600 to-teal-700 text-white">
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="px-3 py-0.5 rounded-full bg-black/25 text-[11px] font-semibold">Apr – May 2026 • R</span>
+                                        <i class="fas fa-chart-bar"></i>
+                                    </div>
+                                    <h3 class="font-display text-xl font-bold">Student Performance Analytics Dashboard</h3>
+                                </div>
+                                <div class="p-6 space-y-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300">
+                                    <p>Developed an R-based analytics dashboard to evaluate academic performance across <strong>50 student records</strong>.</p>
+                                    <ul class="space-y-2 text-xs">
+                                        <li class="flex items-start gap-2">
+                                            <i class="fas fa-check text-emerald-400 mt-0.5"></i>
+                                            <span>Created <strong>5 data visualizations</strong> to display grade distributions and academic trends.</span>
+                                        </li>
+                                        <li class="flex items-start gap-2">
+                                            <i class="fas fa-check text-emerald-400 mt-0.5"></i>
+                                            <span>Generated <strong>3 summary reports</strong> highlighting key student performance insights.</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="px-6 pb-6 pt-3 border-t border-black/5 dark:border-white/10 flex flex-wrap gap-1.5">
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">R Programming</span>
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Data Visualization</span>
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Reporting</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. INTERACTIVE 3D MODEL VIEW -->
+                <section id="view-lab3d" class="app-panel hidden space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-display text-2xl sm:text-3xl font-bold">Interactive 3D System Model</h2>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Drag with mouse/touch or use Arrow Keys to inspect the 3D WebGL architecture</p>
+                        </div>
+                        <button id="reset-3d-btn" class="px-4 py-1.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 text-xs font-semibold hover:bg-sky-500/25 transition">
+                            <i class="fas fa-sync-alt mr-1.5"></i> Reset Angle
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-8">
+                            <div id="webgl-stage" tabindex="0" class="w-full h-72 sm:h-80 rounded-3xl bg-[#07090f] border border-white/10 cursor-grab active:cursor-grabbing relative overflow-hidden">
+                                <span class="absolute bottom-3 left-4 text-[11px] font-mono text-zinc-400 pointer-events-none">WebGL 3D Interactive Viewport</span>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-4 space-y-3 text-xs">
+                            <div class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                                <span class="text-sky-500 font-bold block mb-1">Frontend Layer</span>
+                                <p class="text-zinc-600 dark:text-zinc-400">Next.js, TypeScript, HTML5, CSS3 & interactive WebGL interfaces.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                                <span class="text-indigo-400 font-bold block mb-1">Database & Logic</span>
+                                <p class="text-zinc-600 dark:text-zinc-400">MySQL relational schemas, SQL queries, Python, Java & C.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                                <span class="text-emerald-400 font-bold block mb-1">Analytics & Reporting</span>
+                                <p class="text-zinc-600 dark:text-zinc-400">R programming dashboards and structured data visualizations.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. EDUCATION & SKILLS VIEW -->
+                <section id="view-academics" class="app-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Education (6 Cols) -->
+                        <div class="lg:col-span-6 space-y-4">
+                            <h2 class="font-display text-2xl font-bold">Education</h2>
+                            <div class="p-5 rounded-2xl bg-sky-500/10 border border-sky-500/20 space-y-2">
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="font-bold text-sky-600 dark:text-sky-400">2025 – 2028 (Expected)</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-500 text-white font-bold">CGPA 8.79 / 10</span>
+                                </div>
+                                <h3 class="font-display text-lg font-bold">Bachelor of Computer Applications (BCA)</h3>
+                                <p class="text-xs text-zinc-600 dark:text-zinc-300">United International Business School, Bengaluru</p>
+                                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
+                                    <strong>Coursework:</strong> Data Structures, Algorithm Design, DBMS (SQL), Operating Systems, Computer Networking, AI, C, Java, Python & R.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                                    <span class="text-zinc-400 block">2023 – 2025</span>
+                                    <strong class="block text-sm mt-0.5">PUC (Class XII) — 84.33%</strong>
+                                    <span class="text-zinc-500">United Composite PU College</span>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                                    <span class="text-zinc-400 block">2022 – 2023</span>
+                                    <strong class="block text-sm mt-0.5">10th Standard — 58.08%</strong>
+                                    <span class="text-zinc-500">Yuvalok High School</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Skills & Certifications (6 Cols) -->
+                        <div class="lg:col-span-6 space-y-4">
+                            <h2 class="font-display text-2xl font-bold">Skills & Certifications</h2>
+                            <div class="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 space-y-3 text-xs">
+                                <div>
+                                    <span class="text-zinc-400 font-bold uppercase tracking-wider block mb-1.5">Tech Stack</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">Python</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">R</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">TypeScript</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">Next.js</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">MySQL / SQL</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">Java</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">C</span>
+                                        <span class="px-2.5 py-1 rounded-full bg-white dark:bg-white/10 font-medium">Git & GitHub</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="text-zinc-400 font-bold uppercase tracking-wider block mb-1.5">Languages</span>
+                                    <p class="text-zinc-600 dark:text-zinc-300">English (Fluent C1) • Telugu (B1) • Kannada (B1) • Odia (B1)</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 text-xs">
+                                <div class="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-between">
+                                    <div>
+                                        <strong class="block">Prompt Engineering with GitHub Copilot</strong>
+                                        <span class="text-sky-600 dark:text-sky-400">Simplilearn SkillUp</span>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-500 text-white font-bold">2026</span>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between">
+                                    <div>
+                                        <strong class="block">Gemini in Google Drive</strong>
+                                        <span class="text-indigo-600 dark:text-indigo-400">Simplilearn SkillUp</span>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-indigo-500 text-white font-bold">2026</span>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between">
+                                    <div>
+                                        <strong class="block">MS Office Certification</strong>
+                                        <span class="text-emerald-600 dark:text-emerald-400">Infosys Springboard</span>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white font-bold">2025</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. LEADERSHIP VIEW -->
+                <section id="view-leadership" class="app-panel hidden space-y-5">
+                    <div>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold">Leadership & Campus Involvement</h2>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">United International Business School (UIBS), Bengaluru</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div class="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">Sep 2026 – Present</span>
+                                <span class="text-zinc-400">Member (2025–26)</span>
+                            </div>
+                            <h3 class="font-display text-base font-bold">IIC Internship Coordinator</h3>
+                            <p class="text-sky-500 font-semibold mt-0.5 mb-2">Institution's Innovation Council (IIC)</p>
+                            <p class="text-zinc-600 dark:text-zinc-400 leading-relaxed">Former IIC Member (2025–26); coordinate inter-departmental internship initiatives with 10+ faculty (including the Principal) and 10+ student coordinators.</p>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">2025 – 2027 (Active)</span>
+                                <span class="text-zinc-400">Gen. Sec. (2025–26)</span>
+                            </div>
+                            <h3 class="font-display text-base font-bold">NSS Member & Former General Secretary</h3>
+                            <p class="text-sky-500 font-semibold mt-0.5 mb-2">National Service Scheme (NSS)</p>
+                            <p class="text-zinc-600 dark:text-zinc-400 leading-relaxed">Active NSS Member (2026–27) following tenure as General Secretary (2025–26), helping coordinate 6 student leads and 60+ members across ~50 community initiatives.</p>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">2026 – 2027 (Active)</span>
+                                <i class="fas fa-plus-square text-rose-500"></i>
+                            </div>
+                            <h3 class="font-display text-base font-bold">Youth Red Cross Member</h3>
+                            <p class="text-sky-500 font-semibold mt-0.5 mb-2">Youth Red Cross Wing • UIBS</p>
+                            <p class="text-zinc-600 dark:text-zinc-400 leading-relaxed">Active member for 2026–27 contributing to campus health awareness drives and student welfare initiatives.</p>
+                        </div>
+
+                        <div class="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-black/10 dark:bg-white/10 text-zinc-400 font-bold">2025 – 2026</span>
+                                <i class="fas fa-users text-zinc-400"></i>
+                            </div>
+                            <h3 class="font-display text-base font-bold">Class Representative & Rotaract Director</h3>
+                            <p class="text-zinc-500 font-semibold mt-0.5 mb-2">UIBS Cohort (45 Students) & Rotaract Club</p>
+                            <p class="text-zinc-600 dark:text-zinc-400 leading-relaxed">Represented 45 classmates (Jan–Aug 2026) and served as Community Service Director (Jul 2025–Jun 2026) organizing 30 service events.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. CONTACT VIEW -->
+                <section id="view-contact" class="app-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-5 space-y-4">
+                        <h2 class="font-display text-3xl font-bold">Get in Touch</h2>
+                        <p class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                            Open to full-stack web development internships, software engineering projects, and academic collaborations.
+                        </p>
+                        <div class="space-y-2.5 text-xs">
+                            <button onclick="copyVal('chandrashekar1489@outlook.in', 'Email')" class="w-full p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-500/10 border border-black/5 dark:border-white/10 flex items-center justify-between transition">
+                                <span class="font-semibold">chandrashekar1489@outlook.in</span>
+                                <i class="far fa-copy text-sky-400"></i>
+                            </button>
+                            <button onclick="copyVal('+91 82966 70811', 'Phone')" class="w-full p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 hover:bg-sky-500/10 border border-black/5 dark:border-white/10 flex items-center justify-between transition">
+                                <span class="font-semibold">+91 82966 70811</span>
+                                <i class="far fa-copy text-sky-400"></i>
+                            </button>
+                            <div class="flex gap-2 pt-1">
+                                <a href="https://csbblr.in" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-center font-semibold hover:text-sky-400 transition">csbblr.in</a>
+                                <a href="https://github.com/chandra1489-stdo" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-center font-semibold hover:text-sky-400 transition">GitHub</a>
+                                <a href="https://www.linkedin.com/in/chandra-shekar-behara-79b774376" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-center font-semibold hover:text-sky-400 transition">LinkedIn</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 p-6 rounded-3xl bg-black/5 dark:bg-white/[0.03] border border-black/5 dark:border-white/10">
+                        <form id="msg-form" class="space-y-3.5 text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input type="text" id="m-name" required placeholder="Your Name" class="w-full px-4 py-3 rounded-xl bg-white dark:bg-black/40 border border-black/10 dark:border-white/10 focus:outline-none focus:border-sky-400">
+                                <input type="email" id="m-email" required placeholder="Your Email" class="w-full px-4 py-3 rounded-xl bg-white dark:bg-black/40 border border-black/10 dark:border-white/10 focus:outline-none focus:border-sky-400">
+                            </div>
+                            <textarea id="m-body" rows="3" required placeholder="Write your message..." class="w-full px-4 py-3 rounded-xl bg-white dark:bg-black/40 border border-black/10 dark:border-white/10 focus:outline-none focus:border-sky-400"></textarea>
+                            <button type="submit" class="w-full py-3 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-semibold shadow-lg shadow-sky-500/20 hover:opacity-95 transition">
+                                Compose Email
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- BOTTOM MACOS-STYLE FLOATING APPLICATION DOCK -->
+    <footer class="relative z-30 pb-4 px-3 flex justify-center">
+        <nav aria-label="Portfolio Applications Dock" class="spatial-glass px-3 py-2 rounded-3xl flex items-center gap-2 sm:gap-3 shadow-2xl">
+            <button onclick="switchTab('profile')" data-dock="profile" title="Profile & Identity" class="dock-item w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center text-base shadow-md relative">
+                <i class="fas fa-user-astronaut"></i>
+                <span class="dock-dot absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white"></span>
+            </button>
+            <button onclick="switchTab('projects')" data-dock="projects" title="Technical Projects" class="dock-item w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center text-base shadow-md relative">
+                <i class="fas fa-layer-group"></i>
+                <span class="dock-dot hidden absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white"></span>
+            </button>
+            <button onclick="switchTab('lab3d')" data-dock="lab3d" title="Interactive 3D Model" class="dock-item w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-teal-600 text-white flex items-center justify-center text-base shadow-md relative">
+                <i class="fas fa-cube"></i>
+                <span class="dock-dot hidden absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white"></span>
+            </button>
+            <button onclick="switchTab('academics')" data-dock="academics" title="Education & Certifications" class="dock-item w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-green-600 text-white flex items-center justify-center text-base shadow-md relative">
+                <i class="fas fa-graduation-cap"></i>
+                <span class="dock-dot hidden absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white"></span>
+            </button>
+            <button onclick="switchTab('leadership')" data-dock="leadership" title="Campus Leadership" class="dock-item w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center text-base shadow-md relative">
+                <i class="fas fa-award"></i>
+                <span class="dock-dot hidden absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white"></span>
+            </button>
+            <button onclick="switchTab('contact')" data-dock="contact" title="Contact" class="dock-item w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-600 text-white flex items-center justify-center text-base shadow-md relative">
+                <i class="fas fa-paper-plane"></i>
+                <span class="dock-dot hidden absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white"></span>
+            </button>
+        </nav>
+    </footer>
+
+    <script>
+        // --- Live Clock in Top Bar ---
+        function updateClock() {
+            const el = document.getElementById('live-clock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        updateClock();
+        setInterval(updateClock, 15000);
+
+        // --- Theme Switcher ---
+        const themeBtn = document.getElementById('theme-btn');
+        const themeIco = document.getElementById('theme-ico');
+        const htmlNode = document.documentElement;
+
+        themeBtn.addEventListener('click', () => {
+            htmlNode.classList.toggle('dark');
+            const isDark = htmlNode.classList.contains('dark');
+            document.body.classList.toggle('bg-[#05060a]', isDark);
+            document.body.classList.toggle('bg-[#eef2f6]', !isDark);
+            themeIco.classList.toggle('fa-sun', isDark);
+            themeIco.classList.toggle('fa-moon', !isDark);
+        });
+
+        // --- OS Tab / Window Navigation ---
+        const tabMeta = {
+            profile: { label: 'Profile & Identity', path: '~/chandra-shekar-behara/profile' },
+            projects: { label: 'Technical Projects', path: '~/chandra-shekar-behara/projects' },
+            lab3d: { label: 'Interactive 3D Model', path: '~/chandra-shekar-behara/3d-model' },
+            academics: { label: 'Education & Skills', path: '~/chandra-shekar-behara/academics' },
+            leadership: { label: 'Campus Leadership', path: '~/chandra-shekar-behara/leadership' },
+            contact: { label: 'Contact', path: '~/chandra-shekar-behara/contact' }
+        };
+
+        let core3DInitialized = false;
+
+        function switchTab(id) {
+            // Hide all panels
+            document.querySelectorAll('.app-panel').forEach(p => p.classList.add('hidden'));
+            const activePanel = document.getElementById(`view-${id}`);
+            if (activePanel) activePanel.classList.remove('hidden');
+
+            // Update top bar label & path
+            document.getElementById('active-app-label').textContent = tabMeta[id].label;
+            document.getElementById('window-path').textContent = tabMeta[id].path;
+
+            // Update top pills
+            document.querySelectorAll('.top-tab').forEach(btn => {
+                const active = btn.dataset.tab === id;
+                btn.classList.toggle('bg-sky-500', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('text-zinc-500', !active);
+                btn.classList.toggle('dark:text-zinc-400', !active);
+            });
+
+            // Update Dock indicators
+            document.querySelectorAll('[data-dock]').forEach(dockBtn => {
+                const dot = dockBtn.querySelector('.dock-dot');
+                if (dot) dot.classList.toggle('hidden', dockBtn.dataset.dock !== id);
+            });
+
+            // Initialize 3D WebGL stage when opened so dimensions are exact
+            if (id === 'lab3d' && !core3DInitialized) {
+                setTimeout(() => {
+                    initWebGLStage();
+                    core3DInitialized = true;
+                }, 40);
+            }
+        }
+
+        // --- Quick Spotlight Command Palette (Cmd+K / Ctrl+K) ---
+        const cmdModal = document.getElementById('cmd-modal');
+        const cmdInput = document.getElementById('cmd-input');
+        const cmdResults = document.getElementById('cmd-results');
+
+        const quickActions = [
+            { title: 'Open Profile & 3D Portrait', sub: 'Overview, CGPA 8.79, Portrait', action: () => switchTab('profile') },
+            { title: 'Full-Stack E-Commerce Project', sub: 'Next.js, TypeScript, MySQL, Razorpay', action: () => switchTab('projects') },
+            { title: 'Student Performance Analytics', sub: 'R Programming, 50 Student Records', action: () => switchTab('projects') },
+            { title: 'Launch Interactive 3D Model', sub: 'Rotatable WebGL 3D Architecture', action: () => switchTab('lab3d') },
+            { title: 'Education & Certifications', sub: 'BCA Coursework, GitHub Copilot, Gemini', action: () => switchTab('academics') },
+            { title: 'Leadership & Memberships', sub: 'IIC Coordinator, NSS, Youth Red Cross', action: () => switchTab('leadership') },
+            { title: 'Copy Email Address', sub: 'chandrashekar1489@outlook.in', action: () => copyVal('chandrashekar1489@outlook.in', 'Email') }
+        ];
+
+        function renderCmdList(query = '') {
+            const q = query.toLowerCase();
+            const filtered = quickActions.filter(a => a.title.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q));
+            cmdResults.innerHTML = filtered.map((item, idx) => `
+                <button data-idx="${idx}" class="cmd-opt w-full px-3.5 py-2.5 rounded-xl hover:bg-sky-500/15 text-left flex items-center justify-between transition">
+                    <div>
+                        <div class="font-semibold text-zinc-900 dark:text-white">${item.title}</div>
+                        <div class="text-[11px] text-zinc-500">${item.sub}</div>
+                    </div>
+                    <i class="fas fa-arrow-right text-[10px] text-sky-400"></i>
+                </button>
+            `).join('');
+            cmdResults.querySelectorAll('.cmd-opt').forEach((btn, i) => {
+                btn.addEventListener('click', () => {
+                    filtered[i].action();
+                    closeCmd();
+                });
+            });
+        }
+
+        function openCmd() {
+            cmdModal.classList.remove('hidden');
+            cmdModal.classList.add('flex');
+            cmdInput.value = '';
+            renderCmdList();
+            cmdInput.focus();
+        }
+        function closeCmd() {
+            cmdModal.classList.add('hidden');
+            cmdModal.classList.remove('flex');
+        }
+
+        document.getElementById('open-cmd-btn').addEventListener('click', openCmd);
+        document.getElementById('cmd-close').addEventListener('click', closeCmd);
+        cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmd(); });
+        cmdInput.addEventListener('input', (e) => renderCmdList(e.target.value));
+        window.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                cmdModal.classList.contains('hidden') ? openCmd() : closeCmd();
+            } else if (e.key === 'Escape' && !cmdModal.classList.contains('hidden')) {
+                closeCmd();
+            }
+        });
+
+        // --- Toast & Clipboard ---
+        function showToast(text) {
+            const area = document.getElementById('toast-area');
+            const t = document.createElement('div');
+            t.className = 'spatial-glass px-4 py-2.5 rounded-full text-xs font-semibold text-white flex items-center gap-2 shadow-xl';
+            t.innerHTML = `<i class="fas fa-check-circle text-emerald-400"></i><span>${text}</span>`;
+            area.appendChild(t);
+            setTimeout(() => t.remove(), 2600);
+        }
+
+        function copyVal(val, label) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(val).then(() => showToast(`${label} copied`));
+                return;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast(`${label} copied`);
+        }
+
+        // --- Contact Form ---
+        document.getElementById('msg-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const n = document.getElementById('m-name').value.trim();
+            const em = document.getElementById('m-email').value.trim();
+            const b = document.getElementById('m-body').value.trim();
+            if (!n || !em || !b) return;
+            window.location.href = `mailto:chandrashekar1489@outlook.in?subject=${encodeURIComponent('Portfolio Inquiry from ' + n)}&body=${encodeURIComponent(`From: ${n} (${em})\n\n${b}`)}`;
+            showToast('Opening email client...');
+        });
+
+        // --- Portrait Image & Upload ---
+        const userPortrait = document.getElementById('user-portrait');
+        const userPortraitSvg = document.getElementById('user-portrait-svg');
+        const btnSetPhoto = document.getElementById('btn-set-photo');
+        const photoFileInput = document.getElementById('photo-file-input');
+        let portraitBlob = null;
+
+        userPortrait.addEventListener('load', () => {
+            userPortrait.classList.remove('hidden');
+            userPortraitSvg.classList.add('hidden');
+        });
+        userPortrait.addEventListener('error', () => {
+            userPortrait.classList.add('hidden');
+            userPortraitSvg.classList.remove('hidden');
+        });
+        btnSetPhoto.addEventListener('click', () => photoFileInput.click());
+        photoFileInput.addEventListener('change', (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f || !f.type.startsWith('image/')) return;
+            if (portraitBlob) URL.revokeObjectURL(portraitBlob);
+            portraitBlob = URL.createObjectURL(f);
+            userPortrait.src = portraitBlob;
+            showToast('Portrait updated');
+        });
+
+        // --- 3D Movable Portrait Card ---
+        const card3d = document.getElementById('card-3d');
+        let dragCard = false, sx = 0, sy = 0;
+        const applyTilt = (rx, ry) => { card3d.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
+
+        card3d.addEventListener('mousemove', (e) => {
+            if (dragCard) return;
+            const r = card3d.getBoundingClientRect();
+            applyTilt(((e.clientY - r.top - r.height / 2) / (r.height / 2)) * -10, ((e.clientX - r.left - r.width / 2) / (r.width / 2)) * 10);
+        });
+        card3d.addEventListener('mousedown', (e) => {
+            if (e.target.closest('button')) return;
+            dragCard = true; sx = e.clientX; sy = e.clientY;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!dragCard) return;
+            applyTilt(Math.max(-25, Math.min(25, -(e.clientY - sy) / 3)), Math.max(-25, Math.min(25, (e.clientX - sx) / 3)));
+        });
+        window.addEventListener('mouseup', () => { if (dragCard) { dragCard = false; applyTilt(0, 0); } });
+        card3d.addEventListener('mouseleave', () => { if (!dragCard) applyTilt(0, 0); });
+        card3d.addEventListener('touchstart', (e) => {
+            if (e.target.closest('button')) return;
+            dragCard = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+        }, { passive: true });
+        card3d.addEventListener('touchmove', (e) => {
+            if (!dragCard) return;
+            applyTilt(Math.max(-22, Math.min(22, -(e.touches[0].clientY - sy) / 4)), Math.max(-22, Math.min(22, (e.touches[0].clientX - sx) / 4)));
+        }, { passive: true });
+        card3d.addEventListener('touchend', () => { dragCard = false; applyTilt(0, 0); });
+
+        // --- Spatial Background Three.js Starfield ---
+        function initSpatialWallpaper() {
+            const container = document.getElementById('spatial-bg');
+            if (!container || typeof THREE === 'undefined') return;
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = 9;
+
+            let renderer;
+            try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); } catch (e) { return; }
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            const count = 240;
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count * 3; i += 3) {
+                pos[i] = (Math.random() - 0.5) * 22;
+                pos[i + 1] = (Math.random() - 0.5) * 14;
+                pos[i + 2] = (Math.random() - 0.5) * 12;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.055, transparent: true, opacity: 0.65 });
+            const stars = new THREE.Points(geo, mat);
+            scene.add(stars);
+
+            let mx = 0, my = 0;
+            window.addEventListener('mousemove', (e) => {
+                mx = (e.clientX / window.innerWidth - 0.5) * 0.4;
+                my = (e.clientY / window.innerHeight - 0.5) * 0.4;
+            });
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function loop() {
+                requestAnimationFrame(loop);
+                stars.rotation.y += 0.0007;
+                stars.rotation.x += (my - stars.rotation.x) * 0.03;
+                stars.rotation.y += (mx - stars.rotation.y) * 0.01;
+                renderer.render(scene, camera);
+            }
+            loop();
+        }
+
+        // --- Interactive 3D System Model Tab ---
+        let stageGroup = null;
+        function initWebGLStage() {
+            const container = document.getElementById('webgl-stage');
+            if (!container || typeof THREE === 'undefined') return;
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.z = 5.4;
+
+            let renderer;
+            try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); } catch (e) { return; }
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            stageGroup = new THREE.Group();
+            scene.add(stageGroup);
+
+            const core = new THREE.Mesh(
+                new THREE.IcosahedronGeometry(1.15, 0),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.78, roughness: 0.18, flatShading: true })
+            );
+            stageGroup.add(core);
+
+            const wire = new THREE.Mesh(
+                new THREE.IcosahedronGeometry(1.68, 1),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.38 })
+            );
+            stageGroup.add(wire);
+
+            const ringA = new THREE.Mesh(
+                new THREE.TorusGeometry(2.15, 0.022, 24, 96),
+                new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.85, roughness: 0.2 })
+            );
+            ringA.rotation.x = Math.PI / 2.4;
+            stageGroup.add(ringA);
+
+            const ringB = new THREE.Mesh(
+                new THREE.TorusGeometry(2.4, 0.016, 24, 96),
+                new THREE.MeshStandardMaterial({ color: 0x818cf8, metalness: 0.85, roughness: 0.2 })
+            );
+            ringB.rotation.y = Math.PI / 3;
+            stageGroup.add(ringB);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+            const dir = new THREE.DirectionalLight(0xffffff, 1.8);
+            dir.position.set(4, 5, 5);
+            scene.add(dir);
+            const pt = new THREE.PointLight(0x38bdf8, 2.2);
+            pt.position.set(-4, -3, 3);
+            scene.add(pt);
+
+            let drag3d = false, px = 0, py = 0;
+            container.addEventListener('mousedown', (e) => { drag3d = true; px = e.clientX; py = e.clientY; });
+            window.addEventListener('mousemove', (e) => {
+                if (!drag3d) return;
+                stageGroup.rotation.y += (e.clientX - px) * 0.012;
+                stageGroup.rotation.x += (e.clientY - py) * 0.012;
+                px = e.clientX; py = e.clientY;
+            });
+            window.addEventListener('mouseup', () => { drag3d = false; });
+
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length) { drag3d = true; px = e.touches[0].clientX; py = e.touches[0].clientY; }
+            }, { passive: true });
+            container.addEventListener('touchmove', (e) => {
+                if (!drag3d || !e.touches.length) return;
+                stageGroup.rotation.y += (e.touches[0].clientX - px) * 0.012;
+                stageGroup.rotation.x += (e.touches[0].clientY - py) * 0.012;
+                px = e.touches[0].clientX; py = e.touches[0].clientY;
+            }, { passive: true });
+            container.addEventListener('touchend', () => { drag3d = false; });
+
+            container.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') stageGroup.rotation.y -= 0.15;
+                if (e.key === 'ArrowRight') stageGroup.rotation.y += 0.15;
+                if (e.key === 'ArrowUp') stageGroup.rotation.x -= 0.15;
+                if (e.key === 'ArrowDown') stageGroup.rotation.x += 0.15;
+            });
+
+            document.getElementById('reset-3d-btn').addEventListener('click', () => {
+                if (stageGroup) stageGroup.rotation.set(0, 0, 0);
+            });
+
+            window.addEventListener('resize', () => {
+                if (!container || container.clientWidth === 0) return;
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            function loop3d() {
+                requestAnimationFrame(loop3d);
+                if (!drag3d) {
+                    stageGroup.rotation.y += 0.003;
+                    ringA.rotation.z += 0.002;
+                    ringB.rotation.x -= 0.0015;
+                }
+                renderer.render(scene, camera);
+            }
+            loop3d();
+        }
+
+        window.onload = function() {
+            initSpatialWallpaper();
+        };
+    </script>
+</body>
+</html>
